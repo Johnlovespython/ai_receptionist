@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-dotenv
+langchain
+langchain-community
+langgraph
+langchain-chroma
+langchain-huggingface
+sentence-transformers
+pypdf
+docx2txt
+langchain-openai
+sqlalchemy
+psycopg[binary]
