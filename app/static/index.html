@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Receptionist</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9"></rect>
+          <path d="M16 9v14M9 16h14"></path>
+        </svg>
+        <h1 data-i18n="title"></h1>
+      </div>
+      <div class="languages" role="group" aria-label="Language">
+        <button type="button" data-language="ka" lang="ka">ქართული</button>
+        <button type="button" data-language="en" lang="en">English</button>
+        <button type="button" data-language="ru" lang="ru">Русский</button>
+      </div>
+    </header>
+
+    <nav class="modes" role="group" aria-label="Mode">
+      <button type="button" data-mode="text" data-i18n="textMode"></button>
+      <button type="button" data-mode="voice" data-i18n="voiceMode"></button>
+      <button type="button" id="new-chat" class="quiet" data-i18n="newChat"></button>
+    </nav>
+
+    <main id="messages" role="log" aria-live="polite"></main>
+
+    <div id="suggestions" class="suggestions" hidden></div>
+
+    <form id="composer">
+      <textarea id="input" rows="1" maxlength="2000"></textarea>
+      <button type="submit" id="send" data-i18n="send"></button>
+    </form>
+
+    <section id="voice-panel" hidden>
+      <button type="button" id="microphone" data-state="idle">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+        </svg>
+      </button>
+      <div>
+        <p id="voice-status" role="status"></p>
+        <button type="button" id="end-call" class="quiet" data-i18n="endCall" hidden></button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

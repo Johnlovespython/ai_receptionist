@@ -1,0 +1,6 @@
+*
+!app
+!scripts
+!evals
+!requirements.txt
+**/__pycache__
