@@ -1,0 +1,24 @@
+# Small image for free hosts with 512 MB of memory. See LITE_MODE in the README.
+FROM python:3.14-slim
+
+WORKDIR /srv
+ENV PYTHONUNBUFFERED=1 \
+    MALLOC_ARENA_MAX=2 \
+    HF_HOME=/models \
+    VECTOR_DB_PATH=/index \
+    LITE_MODE=true \
+    LOAD_DEMO_DATA=true
+
+COPY requirements-lite.txt .
+RUN pip install --no-cache-dir -r requirements-lite.txt
+
+# Bake the embedding model into the image, so waking up needs no download.
+RUN python -c "from huggingface_hub import hf_hub_download as get; get('intfloat/multilingual-e5-small', 'sentencepiece.bpe.model'); get('Xenova/multilingual-e5-small', 'onnx/model_quantized.onnx')"
+ENV HF_HUB_OFFLINE=1
+
+COPY . .
+RUN useradd --create-home app && mkdir -p /index && chown -R app /models /index
+USER app
+
+EXPOSE 8000
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"]

@@ -1,9 +1,11 @@
+import io
 import logging
+import wave
 from functools import lru_cache
 from threading import Lock
 
 import numpy as np
-import onnx_asr
+from openai import OpenAI
 
 from app.config import settings
 
@@ -19,6 +21,8 @@ _ready: set[str] = set()
 
 @lru_cache(maxsize=2)
 def _load(name: str, quantization: str | None):
+    import onnx_asr
+
     return onnx_asr.load_model(
         name, quantization=quantization, providers=["CPUExecutionProvider"]
     )
@@ -34,11 +38,34 @@ def _get_model(language: str):
     return model
 
 
+@lru_cache(maxsize=1)
+def _get_openai() -> OpenAI:
+    return OpenAI(api_key=settings.openai_api_key, timeout=20, max_retries=1)
+
+
+def _transcribe_remotely(samples: np.ndarray, sample_rate: int, language: str) -> str:
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(sample_rate)
+        file.writeframes((samples * 32767).astype("<i2").tobytes())
+    return _get_openai().audio.transcriptions.create(
+        model=settings.openai_stt_model,
+        file=("speech.wav", audio.getvalue()),
+        language=language,
+    ).text.strip()
+
+
 def ready_languages() -> list[str]:
+    if settings.lite_mode:
+        return ["en", "ka", "ru"]
     return sorted(_ready)
 
 
 def warm_up() -> None:
+    if settings.lite_mode:
+        return
     for language in ("ka", "en"):
         try:
             with _lock:
@@ -52,5 +79,7 @@ def transcribe(pcm: bytes, sample_rate: int, language: str) -> str:
     samples = samples[: MAX_SECONDS * sample_rate].astype(np.float32) / 32768
     if len(samples) < MIN_SECONDS * sample_rate or np.abs(samples).max() < MIN_PEAK:
         return ""
+    if settings.lite_mode:
+        return _transcribe_remotely(samples, sample_rate, language)
     with _lock:
         return _get_model(language).recognize(samples, sample_rate=sample_rate).strip()

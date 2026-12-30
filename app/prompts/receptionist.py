@@ -27,11 +27,15 @@ Appointments:
 Clinic information:
 {context}"""
 
-TEXT_LANGUAGE_RULE = (
-    "Reply in the language of the person's latest message: Georgian, English or Russian. "
-    "If the language is unclear, use {language}."
+LANGUAGE_RULE = "Always reply in {language}."
+LATIN_LANGUAGE_RULE = (
+    "Reply in English. Only if the person's words are Georgian or Russian typed in Latin letters, "
+    "reply in that language using its own alphabet."
 )
-VOICE_LANGUAGE_RULE = "Always reply in {language}."
+LANGUAGE_REMINDER = (
+    "{language_rule} The clinic information and tool results are in Georgian, "
+    "but that does not decide the language of your reply."
+)
 
 VOICE_RULE = (
     "\nVoice call: your reply is spoken aloud. Use one to three short sentences and ask one question "

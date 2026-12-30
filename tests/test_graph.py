@@ -1,7 +1,8 @@
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.graph.edges import after_answer
-from app.graph.nodes import build_system_prompt, drop_unfinished_tool_calls
+from app.graph.nodes import build_system_prompt, drop_unfinished_tool_calls, language_rule
 
 CALL = {"name": "list_doctors", "args": {}, "id": "call-1"}
 
@@ -26,3 +27,15 @@ def test_voice_prompt_forces_selected_language():
     assert "Always reply in Russian." in prompt
     assert "Voice call" in prompt
     assert "{clinic}" in prompt
+
+
+@pytest.mark.parametrize(("texts", "expected"), [
+    (["Is a doctor free?"], "Reply in English"),
+    (["როდის არის ექიმი თავისუფალი?"], "reply in Georgian"),
+    (["Когда свободен врач?"], "reply in Russian"),
+    (["Когда свободен врач?", "599 00 11 22"], "reply in Russian"),
+    (["599 00 11 22"], "reply in Georgian"),
+])
+def test_text_reply_language_follows_the_person(texts, expected):
+    messages = [HumanMessage(text) for text in texts]
+    assert expected in language_rule({"messages": messages, "mode": "text", "language": "ka"})

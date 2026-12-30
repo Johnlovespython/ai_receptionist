@@ -12,6 +12,22 @@ The clinic data is fictional.
 - **Visible reasoning path.** Every reply shows its steps, timings, token use and retrieved sources. `/api/metrics` aggregates p50 and p95 latency.
 - **Fails safely.** Backup voice provider, per-client rate limit, daily usage cap, and traces that exclude message text and tool arguments.
 
+## Project structure
+
+```text
+app/
+  api/routes/   HTTP and WebSocket endpoints
+  graph/        LangGraph agent: state, nodes, routing, tools
+  rag/          Document loading, embeddings, vector search
+  services/     Booking rules, conversations, voice turns, tracing, limits
+  speech/       Speech recognition, synthesis, sentence splitting
+  prompts/      System prompts
+  static/       Web interface
+db/             Schema and fictional clinic data
+evals/          Retrieval benchmark
+tests/          Agent, booking, API, voice and limit tests
+```
+
 ## Architecture
 
 ```mermaid
@@ -97,6 +113,16 @@ python -m uvicorn app.main:app
 The first start downloads about 3.5 GB of models and builds the search index. After changing clinic data, stop the server and run `python scripts/ingest.py`, or call `POST /api/ingest` with the `X-Admin-Token` header.
 
 ## Share or deploy
+
+**Free always-on demo: Render and Neon.** Create a free Postgres database at [Neon](https://neon.com), then in [Render](https://render.com) choose New > Blueprint, select this repository, and enter `OPENAI_API_KEY` and the Neon connection string as `DATABASE_URL`. The app creates the demo clinic on first start. A free server sleeps after 15 minutes without visitors, so the first visit after that is slow.
+
+This uses lite mode (`LITE_MODE=true`), which fits in 512 MB of memory:
+
+| | Full | Lite |
+|---|---|---|
+| Embeddings | BGE-M3 | Multilingual E5-small, 8-bit ONNX |
+| Speech recognition | Local NVIDIA models | OpenAI |
+| Right source found in the benchmark | 0.96 | 0.90 |
 
 **Free public link from a Windows PC.** Needs a free [ngrok](https://ngrok.com) account. Set it up once with `winget install Ngrok.Ngrok` and `ngrok config add-authtoken <token>`. The link works while the script is running.
 

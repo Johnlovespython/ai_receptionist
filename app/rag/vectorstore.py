@@ -10,7 +10,7 @@ from app.rag.embeddings import get_embeddings
 @lru_cache(maxsize=1)
 def get_vectorstore() -> Chroma:
     return Chroma(
-        collection_name="clinic",
+        collection_name="clinic_lite" if settings.lite_mode else "clinic",
         embedding_function=get_embeddings(),
         persist_directory=settings.vector_db_path,
     )

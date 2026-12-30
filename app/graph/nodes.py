@@ -1,3 +1,5 @@
+import re
+
 from langchain_core.messages import (
     AIMessage,
     AnyMessage,
@@ -12,9 +14,10 @@ from app.graph.tools import TOOLS
 from app.llm import get_llm
 from app.prompts.receptionist import (
     LANGUAGE_NAMES,
+    LANGUAGE_REMINDER,
+    LANGUAGE_RULE,
+    LATIN_LANGUAGE_RULE,
     SYSTEM_PROMPT,
-    TEXT_LANGUAGE_RULE,
-    VOICE_LANGUAGE_RULE,
     VOICE_RULE,
 )
 from app.rag.vectorstore import get_vectorstore, search_conversation
@@ -58,12 +61,26 @@ def drop_unfinished_tool_calls(messages: list[AnyMessage]) -> list[AnyMessage]:
     return kept
 
 
+def language_rule(state: ReceptionistState) -> str:
+    """Choose the reply language in code, because Georgian context can sway the model."""
+    if state["mode"] == "text":
+        for message in reversed(state["messages"]):
+            if not isinstance(message, HumanMessage):
+                continue
+            if re.search("[ა-ჿ]", message.text):
+                return LANGUAGE_RULE.format(language="Georgian")
+            if re.search("[а-яё]", message.text, re.IGNORECASE):
+                return LANGUAGE_RULE.format(language="Russian")
+            if re.search("[a-z]", message.text, re.IGNORECASE):
+                return LATIN_LANGUAGE_RULE
+    return LANGUAGE_RULE.format(language=LANGUAGE_NAMES[state["language"]])
+
+
 def build_system_prompt(state: ReceptionistState) -> str:
     voice = state["mode"] == "voice"
-    rule = VOICE_LANGUAGE_RULE if voice else TEXT_LANGUAGE_RULE
     return SYSTEM_PROMPT.format(
         now=clinic_now().strftime("%A, %Y-%m-%d %H:%M"),
-        language_rule=rule.format(language=LANGUAGE_NAMES[state["language"]]),
+        language_rule=language_rule(state),
         mode_rule=VOICE_RULE if voice else "",
         context=state["context"],
     )
@@ -78,5 +95,8 @@ async def answer(state: ReceptionistState) -> dict:
         start_on="human",
     )
     llm = get_llm().bind_tools(TOOLS, parallel_tool_calls=False)
-    response = await llm.ainvoke([SystemMessage(build_system_prompt(state)), *history])
+    reminder = LANGUAGE_REMINDER.format(language_rule=language_rule(state))
+    response = await llm.ainvoke(
+        [SystemMessage(build_system_prompt(state)), *history, SystemMessage(reminder)]
+    )
     return {"messages": [response]}

@@ -1,6 +1,7 @@
 import asyncio
+from types import SimpleNamespace
 
-from app.speech import tts
+from app.speech import stt, tts
 from app.speech.chunker import TextChunker
 from app.speech.stt import transcribe
 
@@ -64,3 +65,18 @@ def test_edge_voice_is_used_when_healthy(monkeypatch):
     voice = tts.Voice("en")
     assert asyncio.run(voice.synthesize("Hello")) == b"edge"
     assert not voice.use_backup
+
+
+def test_lite_mode_sends_speech_to_openai(monkeypatch):
+    calls = []
+
+    def create(**request):
+        calls.append(request)
+        return SimpleNamespace(text=" Hello ")
+
+    client = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create)))
+    monkeypatch.setattr(stt.settings, "lite_mode", True)
+    monkeypatch.setattr(stt, "_get_openai", lambda: client)
+    assert transcribe(b"\x00\x20" * 48000, 48000, "ka") == "Hello"
+    assert calls[0]["language"] == "ka"
+    assert calls[0]["file"][1][:4] == b"RIFF"

@@ -1,0 +1,18 @@
+# Render Blueprint: free always-available demo. Needs a free Neon Postgres database.
+services:
+  - type: web
+    name: ai-receptionist
+    runtime: docker
+    dockerfilePath: ./Dockerfile.lite
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+      - key: TURNS_PER_DAY
+        value: "200"

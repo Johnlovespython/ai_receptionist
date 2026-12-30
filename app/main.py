@@ -8,7 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import chat, ingest, voice
-from app.config import BASE_DIR
+from app.config import BASE_DIR, settings
+from app.database import load_demo_data
 from app.graph.builder import get_graph
 from app.rag.embeddings import get_embeddings
 from app.rag.ingestion import ingest as build_index
@@ -24,6 +25,8 @@ logging.getLogger("receptionist").setLevel(logging.INFO)
 
 
 def _prepare() -> None:
+    if settings.load_demo_data:
+        load_demo_data()
     get_embeddings().embed_query("გამარჯობა")
     if is_empty():
         build_index()

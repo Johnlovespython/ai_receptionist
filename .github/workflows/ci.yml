@@ -39,3 +39,21 @@ jobs:
       - name: Load the demo database
         run: cat db/*.sql | psql -v ON_ERROR_STOP=1 "postgresql://clinic:clinic@localhost:5432/clinic"
       - run: python -m pytest
+
+  lite-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.lite -t lite .
+      - name: Start it with the memory limit of a free host
+        run: |
+          docker network create demo
+          docker run -d --name db --network demo -e POSTGRES_PASSWORD=ci postgres:18
+          timeout 60 sh -c 'until docker exec db pg_isready -U postgres -h 127.0.0.1; do sleep 1; done'
+          docker run -d --name app --network demo --memory 512m --memory-swap 512m -p 8000:8000 \
+            -e OPENAI_API_KEY=not-used -e OPENAI_MODEL=gpt-4.1-mini \
+            -e DATABASE_URL=postgresql://postgres:ci@db:5432/postgres lite
+          timeout 120 sh -c 'until curl -sf http://127.0.0.1:8000/api/health; do sleep 2; done'
+          docker stats --no-stream app
+      - if: failure()
+        run: docker logs app
